@@ -60,20 +60,36 @@ lyd_theme_install() {
   sudo kwriteconfig6 --file /etc/xdg/ksplashrc --group KSplash --key Theme org.lydark.mystical.desktop
   sudo kwriteconfig6 --file /etc/xdg/konsolerc --group 'Desktop Entry' --key DefaultProfile Lyd-Mystical.profile
 
-  # Install the matching SDDM background when the Breeze greeter is present.
-  if [[ -d /usr/share/sddm/themes/breeze ]]; then
-    sudo install -d /usr/share/backgrounds /etc/sddm.conf.d
+  # Install a separate Mystical SDDM theme based on the installed Breeze
+  # greeter. This keeps Breeze's tested login/session controls while giving
+  # Plasma Login Screen (SDDM) its own selectable theme and Mystical artwork.
+  if [[ -d /usr/share/sddm/themes/breeze && -f /usr/share/sddm/themes/breeze/Main.qml ]]; then
+    local sddm_theme_dir="/usr/share/sddm/themes/lyd-mystical"
+    sudo install -d /usr/share/backgrounds /etc/sddm.conf.d "$sddm_theme_dir"
+    sudo cp -a /usr/share/sddm/themes/breeze/. "$sddm_theme_dir/"
     rsvg-convert -w 2560 -h 1440 "$source/wallpaper/contents/images/1920x1080.svg" > "$work/lyd-mystical-sddm.png"
     sudo install -m 0644 "$work/lyd-mystical-sddm.png" /usr/share/backgrounds/lyd-mystical-sddm.png
-    sudo tee /usr/share/sddm/themes/breeze/theme.conf.user >/dev/null <<'SDDM'
+    sudo install -m 0644 "$source/plymouth/logo.svg" "$sddm_theme_dir/default-logo.svg"
+    if [[ -f "$sddm_theme_dir/metadata.desktop" ]]; then
+      sudo sed -i \
+        -e 's/^Name=.*/Name=Lyd Mystical/' \
+        -e 's/^Theme-Id=.*/Theme-Id=lyd-mystical/' \
+        "$sddm_theme_dir/metadata.desktop"
+    fi
+    sudo tee "$sddm_theme_dir/theme.conf.user" >/dev/null <<'SDDM'
 [General]
 type=image
 background=/usr/share/backgrounds/lyd-mystical-sddm.png
 color=#171426
+showlogo=shown
+logo=/usr/share/sddm/themes/lyd-mystical/default-logo.svg
+showClock=true
+fontSize=10
 SDDM
-    sudo kwriteconfig6 --file /etc/sddm.conf.d/10-lyd-mystical.conf --group Theme --key Current breeze
+    sudo kwriteconfig6 --file /etc/sddm.conf.d/10-lyd-mystical.conf --group Theme --key Current lyd-mystical
+    lyd_info "Installed the Lyd Mystical SDDM theme; it is selectable in Plasma Login Screen (SDDM)."
   else
-    lyd_warn "Breeze SDDM theme directory not found; skipping login-screen background."
+    lyd_warn "Breeze SDDM theme files were not found; skipping the Mystical login theme."
   fi
 
   # Build only the upstream Plymouth artwork. The upstream boot-assets helper
@@ -238,7 +254,7 @@ RC
 
   sudo install -d /usr/share/lyd
   printf '%s\n' "$LYD_MYSTICAL_COMMIT" | sudo tee /usr/share/lyd/mystical-theme-version >/dev/null
-  lyd_info "Mystical Plasma, wallpaper, Konsole, SDDM (when available), Plymouth, and Fastfetch assets installed."
+  lyd_info "Mystical Plasma, wallpaper, Konsole, SDDM theme (when Breeze is available), Plymouth, and Fastfetch assets installed."
   lyd_info "Breeze Dark icons and Breeze cursors have been preserved."
   lyd_warn "systemd-boot's menu remains unchanged; the animated Mystical Plymouth splash appears after the kernel starts."
   lyd_info "Theme source pinned to $LYD_MYSTICAL_COMMIT"
