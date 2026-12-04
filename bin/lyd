@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+LIBDIR="/usr/lib/lyd"
+if [[ ! -r "$LIBDIR/core.sh" ]]; then
+  echo "lyd is not fully installed. Run sudo ./install.sh from the project checkout." >&2
+  exit 1
+fi
+
+# shellcheck source=/dev/null
+source "$LIBDIR/core.sh"
+# shellcheck source=/dev/null
+source "$LIBDIR/setup.sh"
+# shellcheck source=/dev/null
+source "$LIBDIR/manage.sh"
+
+command_name="${1:-help}"
+if [[ "$(basename -- "$0")" == "lydm" ]]; then
+  command_name="manage"
+elif [[ "$command_name" == "manage" ]]; then
+  shift || true
+  manage_main "$@"
+  exit $?
+fi
+
+case "$command_name" in
+  setup)
+    shift
+    setup_main "$@"
+    ;;
+  help|-h|--help)
+    lyd_help
+    ;;
+  manage)
+    shift || true
+    manage_main "$@"
+    ;;
+  version|-v|--version)
+    printf 'lyd %s\n' "0.1.0"
+    ;;
+  *)
+    lyd_error "Unknown command: $command_name"
+    lyd_help
+    exit 2
+    ;;
+esac
