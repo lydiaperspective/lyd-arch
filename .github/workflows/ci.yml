@@ -15,4 +15,5 @@ jobs:
           bash -n bin/lyd
           bash -n lib/lyd/core.sh
           bash -n lib/lyd/setup.sh
+          bash -n lib/lyd/theme.sh
           bash -n lib/lyd/manage.sh
