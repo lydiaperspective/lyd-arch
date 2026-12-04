@@ -16,7 +16,7 @@
 | `setup system` | Installs core KDE utilities, Flatpak, Waterfox Flatpak, and sets Waterfox as the HTTP/HTTPS/HTML default browser |
 | `setup discover flatpak-only/all` | Adds/removes a local Discover desktop-entry override to launch only the Flatpak backend |
 | `setup plasma save/load` | Exports/imports selected Plasma configuration with a pre-restore backup |
-| `setup theme` | Installs pinned Mystical Plasma, wallpaper, Konsole, optional SDDM background, Plymouth splash and Fastfetch assets; preserves Breeze Dark icons/cursors and never changes the bootloader itself |
+| `setup theme` | Installs pinned Mystical Plasma, wallpaper, Konsole, a dedicated Mystical SDDM theme based on Breeze (selectable in Plasma Login Screen (SDDM)), Plymouth splash and Fastfetch assets; preserves Breeze Dark icons/cursors and never changes the bootloader itself |
 | `setup podman enable/disable` | Installs rootless Podman and enables/disables the user socket |
 | `setup distrobox enable/disable/fix-mounts` | Installs Distrobox; optional narrowly-scoped compatibility patch only applies to a recognized upstream mount expression |
 | `setup waydroid enable/disable` | Installs Waydroid through an existing AUR helper and controls its service |
@@ -41,7 +41,7 @@ The intended stable profile uses a user-selected Arch Linux Archive date, the LT
 
 ## Theme profile
 
-The theme module fetches `lyd-kde-themes` at pinned commit `5b2cad161b12914115d718d36f515a5349ebfd3f`. It installs the Plasma Global Theme, Mystical colour scheme and Plasma style, moonlit wallpaper, Konsole profile/colour scheme, SDDM background when the Breeze SDDM theme exists, Plymouth assets, and the Fastfetch terminal banner. It removes the upstream Global Theme's icon override and explicitly keeps Breeze Dark icons and Breeze cursors. The first-login wallpaper helper applies the wallpaper only once per user.
+The theme module fetches `lyd-kde-themes` at pinned commit `5b2cad161b12914115d718d36f515a5349ebfd3f`. It installs the Plasma Global Theme, Mystical colour scheme and Plasma style, moonlit wallpaper, Konsole profile/colour scheme, a dedicated `lyd-mystical` SDDM theme, created from the installed Breeze greeter when available, Plymouth assets, and the Fastfetch terminal banner. It removes the upstream Global Theme's icon override and explicitly keeps Breeze Dark icons and Breeze cursors. The first-login wallpaper helper applies the wallpaper only once per user.
 
 Plymouth is configured as the animated early-boot splash. On systems using mkinitcpio, the installer backs up `/etc/mkinitcpio.conf` and adds the Plymouth hook only when no disk-encryption hook is detected; encrypted-root systems are left unchanged to avoid breaking unlock prompts. It adds `splash` only to standard systemd-boot Type #1 entry files, backing up each modified entry. UKI entries and other boot layouts are not modified automatically. systemd-boot's own menu is not themeable; the bootloader and GRUB are never replaced or reconfigured.
 
