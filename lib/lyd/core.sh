@@ -65,11 +65,12 @@ lyd - Arch Linux setup and management
 
 Usage:
   lyd setup system
+  lyd setup discover flatpak-only|all
   lyd setup plasma save <filename>
   lyd setup plasma load <filename>
   lyd setup theme
   lyd setup podman enable|disable
-  lyd setup distrobox enable|disable
+  lyd setup distrobox enable|disable|fix-mounts
   lyd setup waydroid enable|disable
   lyd setup virtualization enable|disable
   lyd setup os stable|latest
