@@ -126,18 +126,18 @@ setup_theme() {
   mkdir -p "$config_dir" "$bin_dir"
 
   cat > "$logo_file" <<'LOGO'
-        .     *       .
-           .-""""-.
-         .'  .--.  '.
-        /   /    \\   \\
-       ;   |  ✦   |   ;
-       |   |      |   |
-       ;    \\    /   ;
-        \\    '──'   /
-         '.       .'
-           '-...-'
-       *   L Y D   *
-          M Y S T I C
+$1        .     *       .
+$1           .-""""-.
+$1         .'  .--.  '.
+$1        /   /    \\   \\
+$1       ;   |  ✦   |   ;
+$1       |   |      |   |
+$1       ;    \\    /   ;
+$1        \\    '──'   /
+$1         '.       .'
+$1           '-...-'
+$2       *   L Y D   *
+$2          M Y S T I C
 LOGO
 
   cat > "$banner_script" <<'BANNER'
@@ -146,7 +146,9 @@ set -u
 logo="${HOME}/.config/lyd/mystic-logo.txt"
 if command -v fastfetch >/dev/null 2>&1; then
   if [[ -r "$logo" ]]; then
-    fastfetch --logo-type file --logo "$logo"
+    fastfetch --logo-type file --logo "$logo" \
+      --logo-color-1 '#cba6f7' --logo-color-2 '#b4befe' \
+      --structure 'Title:Separator:OS:Host:Kernel:Uptime:Packages:Shell:Display:DE:WM:Terminal:CPU:GPU:Memory:Disk'
   else
     fastfetch
   fi
