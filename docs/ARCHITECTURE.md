@@ -6,6 +6,7 @@
 - `/usr/bin/lydm`: symlink to `lyd`, invoking the management interface
 - `/usr/lib/lyd/core.sh`: shared checks, package and service helpers
 - `/usr/lib/lyd/setup.sh`: setup subcommands
+- `/usr/lib/lyd/theme.sh`: pinned Mystical theme integration
 - `/usr/lib/lyd/manage.sh`: interactive management interface
 
 ## Implementation status
@@ -13,10 +14,11 @@
 | Feature | Current status |
 | --- | --- |
 | `setup system` | Installs core KDE utilities, Flatpak, Waterfox Flatpak, and sets Waterfox as the HTTP/HTTPS/HTML default browser |
+| `setup discover flatpak-only/all` | Adds/removes a local Discover desktop-entry override to launch only the Flatpak backend |
 | `setup plasma save/load` | Exports/imports selected Plasma configuration with a pre-restore backup |
-| `setup theme` | Installs Fastfetch and adds a Mystic ASCII logo + hardware/system summary to interactive Bash/Zsh startup; Plasma and systemd-boot theme assets remain pending |
+| `setup theme` | Installs pinned Mystical Plasma, wallpaper, Konsole, optional SDDM background, Plymouth splash and Fastfetch assets; preserves Breeze Dark icons/cursors and never changes the bootloader itself |
 | `setup podman enable/disable` | Installs rootless Podman and enables/disables the user socket |
-| `setup distrobox enable/disable` | Installs Distrobox; disable explains that it has no daemon |
+| `setup distrobox enable/disable/fix-mounts` | Installs Distrobox; optional narrowly-scoped compatibility patch only applies to a recognized upstream mount expression |
 | `setup waydroid enable/disable` | Installs Waydroid through an existing AUR helper and controls its service |
 | `setup virtualization enable/disable` | Installs QEMU/libvirt/virt-manager and controls libvirtd |
 | `setup os stable/latest` | Guarded placeholder; no boot or repository changes yet |
@@ -39,6 +41,8 @@ The intended stable profile uses a user-selected Arch Linux Archive date, the LT
 
 ## Theme profile
 
-The current terminal theme implementation installs Fastfetch, writes a Mystic ASCII logo under `~/.config/lyd/`, installs `~/.local/bin/lyd-mystic-banner`, and adds a guarded interactive-shell hook to `.bashrc` and `.zshrc`. The banner reports OS, host, kernel, uptime, packages, shell, display, desktop/window manager, terminal, CPU, GPU, memory, and disks. Re-running setup does not duplicate the shell hook.
+The theme module fetches `lyd-kde-themes` at pinned commit `5b2cad161b12914115d718d36f515a5349ebfd3f`. It installs the Plasma Global Theme, Mystical colour scheme and Plasma style, moonlit wallpaper, Konsole profile/colour scheme, SDDM background when the Breeze SDDM theme exists, Plymouth assets, and the Fastfetch terminal banner. It removes the upstream Global Theme's icon override and explicitly keeps Breeze Dark icons and Breeze cursors. The first-login wallpaper helper applies the wallpaper only once per user.
 
-The Plasma Mystic theme and systemd-boot artwork are not implemented yet. Future assets should be versioned in this repository or fetched from a pinned, verified upstream release. Installation must preserve existing Plasma settings and systemd-boot configuration, and provide a corresponding removal/rollback operation.
+Plymouth is configured as the animated early-boot splash. On systems using mkinitcpio, the installer backs up `/etc/mkinitcpio.conf` and adds the Plymouth hook only when no disk-encryption hook is detected; encrypted-root systems are left unchanged to avoid breaking unlock prompts. It adds `splash` only to standard systemd-boot Type #1 entry files, backing up each modified entry. UKI entries and other boot layouts are not modified automatically. systemd-boot's own menu is not themeable; the bootloader and GRUB are never replaced or reconfigured.
+
+The installer also adapts two useful Atomic-repo maintenance ideas: a local Discover Flatpak-only launcher override (without masking Arch's PackageKit services) and a Distrobox mount workaround that refuses to patch versions which do not match the exact known source expression.
