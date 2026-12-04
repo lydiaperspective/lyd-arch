@@ -25,13 +25,24 @@ setup_system() {
   local packages=(
     flatpak discover ark dolphin konsole kate gwenview spectacle okular
     filelight partitionmanager plasma-systemmonitor kcalc
-    packagekit-qt6
+    packagekit-qt6 xdg-utils
   )
   install_packages "${packages[@]}" || return 1
-  if command -v flatpak >/dev/null 2>&1; then
-    flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || return 1
+  lyd_info "Installing Waterfox from Flathub..."
+  flatpak install --user --noninteractive -y flathub net.waterfox.waterfox || return 1
+
+  local desktop_id="net.waterfox.waterfox.desktop"
+  if command -v xdg-mime >/dev/null 2>&1; then
+    local mime
+    for mime in x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml; do
+      xdg-mime default "$desktop_id" "$mime"
+    done
+    lyd_info "Waterfox is set as the default browser for HTTP, HTTPS and HTML."
+  else
+    lyd_warn "xdg-mime is unavailable; Waterfox was installed but could not be set as the default browser."
   fi
-  lyd_info "KDE utilities and Flatpak support are installed."
+  lyd_info "KDE utilities, Flatpak support and Waterfox are installed."
   lyd_info "This adds KDE applications; it does not replace or reinstall your Plasma desktop."
 }
 
@@ -105,10 +116,65 @@ plasma_load() {
 
 setup_theme() {
   require_user || return 1
-  lyd_warn "The Mystic theme assets and systemd-boot theme have not yet been added to this repository."
-  lyd_info "Theme installation is intentionally not downloading unverified third-party assets."
-  lyd_info "Next implementation step: add versioned theme assets and a reversible systemd-boot integration."
-  return 3
+  require_arch || return 1
+  install_packages fastfetch || return 1
+
+  local config_dir="$HOME/.config/lyd"
+  local bin_dir="$HOME/.local/bin"
+  local logo_file="$config_dir/mystic-logo.txt"
+  local banner_script="$bin_dir/lyd-mystic-banner"
+  mkdir -p "$config_dir" "$bin_dir"
+
+  cat > "$logo_file" <<'LOGO'
+        .     *       .
+           .-""""-.
+         .'  .--.  '.
+        /   /    \\   \\
+       ;   |  ✦   |   ;
+       |   |      |   |
+       ;    \\    /   ;
+        \\    '──'   /
+         '.       .'
+           '-...-'
+       *   L Y D   *
+          M Y S T I C
+LOGO
+
+  cat > "$banner_script" <<'BANNER'
+#!/usr/bin/env bash
+set -u
+logo="${HOME}/.config/lyd/mystic-logo.txt"
+if command -v fastfetch >/dev/null 2>&1; then
+  if [[ -r "$logo" ]]; then
+    fastfetch --logo-type file --logo "$logo"
+  else
+    fastfetch
+  fi
+else
+  printf 'LYD MYSTIC\\n'
+fi
+BANNER
+  chmod 755 "$banner_script"
+
+  local shell_rc marker
+  marker='# >>> lyd-mystic-terminal >>>'
+  for shell_rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
+    [[ -e "$shell_rc" ]] || touch "$shell_rc"
+    if ! grep -Fq "$marker" "$shell_rc"; then
+      cat >> "$shell_rc" <<'RC'
+
+# >>> lyd-mystic-terminal >>>
+if [[ $- == *i* ]] && [[ -x "$HOME/.local/bin/lyd-mystic-banner" ]]; then
+  "$HOME/.local/bin/lyd-mystic-banner"
+fi
+# <<< lyd-mystic-terminal <<<
+RC
+    fi
+  done
+
+  lyd_info "Fastfetch and the Lyd Mystic terminal banner are installed."
+  lyd_info "The banner runs in new interactive Bash and Zsh terminals."
+  lyd_warn "The Plasma Mystic theme and systemd-boot artwork are still pending; this command currently installs the terminal portion only."
 }
 
 setup_podman() {
