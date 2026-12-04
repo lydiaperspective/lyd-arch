@@ -117,10 +117,13 @@ setup_podman() {
     enable)
       install_packages podman podman-compose || return 1
       local username="$USER"
-      if ! grep -qE "^$username:[0-9]+:[0-9]+$" /etc/subuid 2>/dev/null ||
-         ! grep -qE "^$username:[0-9]+:[0-9]+$" /etc/subgid 2>/dev/null; then
-        lyd_info "Configuring subordinate UID/GID ranges for rootless containers."
-        sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$username" || return 1
+      if ! grep -qE "^${username}:" /etc/subuid 2>/dev/null; then
+        lyd_info "Adding subordinate UID range for rootless containers."
+        sudo usermod --add-subuids 100000-165535 "$username" || return 1
+      fi
+      if ! grep -qE "^${username}:" /etc/subgid 2>/dev/null; then
+        lyd_info "Adding subordinate GID range for rootless containers."
+        sudo usermod --add-subgids 100000-165535 "$username" || return 1
       fi
       sudo loginctl enable-linger "$username" || return 1
       systemctl --user enable --now podman.socket
@@ -138,8 +141,9 @@ setup_distrobox() {
   require_user || return 1
   case "${1:-}" in
     enable)
-      install_packages distrobox podman podman-compose || return 1
-      lyd_info "Distrobox is installed and configured to use Podman by default."
+      setup_podman enable || return 1
+      install_packages distrobox || return 1
+      lyd_info "Distrobox is installed and configured to use rootless Podman by default."
       lyd_info "Create a container with: distrobox create --name <name> --image <image>"
       ;;
     disable)
