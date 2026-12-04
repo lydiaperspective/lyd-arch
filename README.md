@@ -34,13 +34,9 @@ The installer places the command at `/usr/bin/lyd`, the management alias at
 
 ## Current implementation
 
-The first project scaffold implements the command dispatcher, system packages,
-Plasma export/import, rootless Podman, Distrobox, Waydroid, virtualization,
-gaming packages, and a basic management menu.
+The project implements the command dispatcher, KDE system packages, Waterfox Flatpak as the default browser, Plasma export/import, rootless Podman, Distrobox, Waydroid, virtualization, gaming packages, and a basic management menu.
 
-Mystic theme integration, safe stable/latest OS profiles, and EmuDeck installation
-remain intentionally guarded until their upstream assets and system-specific
-requirements can be verified. See `docs/ARCHITECTURE.md` for details.
+`lyd setup theme` installs Fastfetch with a custom Mystic terminal logo and system-spec banner on new interactive Bash/Zsh terminals. The full Plasma Mystic theme and systemd-boot artwork, safe stable/latest OS profiles, and EmuDeck installation remain pending. See `docs/ARCHITECTURE.md` for details.
 
 ## Design and safety
 
