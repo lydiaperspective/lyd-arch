@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 
+_LYD_SETUP_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+[[ -r "$_LYD_SETUP_DIR/theme.sh" ]] && source "$_LYD_SETUP_DIR/theme.sh"
+unset _LYD_SETUP_DIR
+
 setup_main() {
   local feature="${1:-}"
   [[ -n "$feature" ]] || { lyd_help; return 2; }
   shift || true
   case "$feature" in
     system) setup_system "$@" ;;
+    discover) setup_discover "$@" ;;
     plasma) setup_plasma "$@" ;;
     theme) setup_theme "$@" ;;
     podman) setup_podman "$@" ;;
@@ -45,6 +50,33 @@ setup_system() {
   fi
   lyd_info "KDE utilities, Flatpak support and Waterfox are installed."
   lyd_info "This adds KDE applications; it does not replace or reinstall your Plasma desktop."
+}
+
+setup_discover() {
+  require_user || return 1
+  case "${1:-}" in
+    flatpak-only)
+      local source="/usr/share/applications/org.kde.discover.desktop"
+      local override="/usr/local/share/applications/org.kde.discover.desktop"
+      [[ -f "$source" ]] || { lyd_error "Discover desktop launcher was not found. Install Discover first."; return 1; }
+      sudo install -d /usr/local/share/applications
+      sudo cp -n "$source" "$override" || true
+      sudo sed -i -E '/^Exec=plasma-discover([[:space:]]|$)/ {
+        /^Exec=plasma-discover --backends flatpak([[:space:]]|$)/! s|^Exec=plasma-discover|Exec=plasma-discover --backends flatpak|
+      }' "$override"
+      command -v update-desktop-database >/dev/null 2>&1 && sudo update-desktop-database /usr/local/share/applications || true
+      lyd_info "Discover now launches with its Flatpak backend only."
+      ;;
+    all)
+      sudo rm -f /usr/local/share/applications/org.kde.discover.desktop
+      command -v update-desktop-database >/dev/null 2>&1 && sudo update-desktop-database /usr/local/share/applications || true
+      lyd_info "Discover's packaged launcher has been restored."
+      ;;
+    *)
+      lyd_error "Usage: lyd setup discover flatpak-only|all"
+      return 2
+      ;;
+  esac
 }
 
 setup_plasma() {
@@ -116,68 +148,7 @@ plasma_load() {
 }
 
 setup_theme() {
-  require_user || return 1
-  require_arch || return 1
-  install_packages fastfetch || return 1
-
-  local config_dir="$HOME/.config/lyd"
-  local bin_dir="$HOME/.local/bin"
-  local logo_file="$config_dir/mystic-logo.txt"
-  local banner_script="$bin_dir/lyd-mystic-banner"
-  mkdir -p "$config_dir" "$bin_dir"
-
-  cat > "$logo_file" <<'LOGO'
-$1        .     *       .
-$1           .-""""-.
-$1         .'  .--.  '.
-$1        /   /    \\   \\
-$1       ;   |  ✦   |   ;
-$1       |   |      |   |
-$1       ;    \\    /   ;
-$1        \\    '──'   /
-$1         '.       .'
-$1           '-...-'
-$2       *   L Y D   *
-$2          M Y S T I C
-LOGO
-
-  cat > "$banner_script" <<'BANNER'
-#!/usr/bin/env bash
-set -u
-logo="${HOME}/.config/lyd/mystic-logo.txt"
-if command -v fastfetch >/dev/null 2>&1; then
-  if [[ -r "$logo" ]]; then
-    fastfetch --logo-type file --logo "$logo" \
-      --logo-color-1 '#cba6f7' --logo-color-2 '#b4befe' \
-      --structure 'Title:Separator:OS:Host:Kernel:Uptime:Packages:Shell:Display:DE:WM:Terminal:CPU:GPU:Memory:Disk'
-  else
-    fastfetch
-  fi
-else
-  printf 'LYD MYSTIC\\n'
-fi
-BANNER
-  chmod 755 "$banner_script"
-
-  local shell_rc marker
-  marker='# >>> lyd-mystic-terminal >>>'
-  for shell_rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
-    [[ -e "$shell_rc" ]] || touch "$shell_rc"
-    if ! grep -Fq "$marker" "$shell_rc"; then
-      cat >> "$shell_rc" <<'RC'
-
-# >>> lyd-mystic-terminal >>>
-if [[ $- == *i* ]] && [[ -x "$HOME/.local/bin/lyd-mystic-banner" ]]; then
-  "$HOME/.local/bin/lyd-mystic-banner"
-fi
-# <<< lyd-mystic-terminal <<<
-RC
-    fi
-  done
-
-  lyd_info "Fastfetch and the Lyd Mystic terminal banner are installed."
-  lyd_info "The banner runs in new interactive Bash and Zsh terminals."
-  lyd_warn "The Plasma Mystic theme and systemd-boot artwork are still pending; this command currently installs the terminal portion only."
+  lyd_theme_install "$@"
 }
 
 setup_podman() {
@@ -206,6 +177,36 @@ setup_podman() {
   esac
 }
 
+setup_distrobox_mount_fix() {
+  require_user || return 1
+  local target="/usr/bin/distrobox-create"
+  [[ -e "$target" ]] || { lyd_error "Distrobox is not installed."; return 1; }
+  target="$(readlink -f "$target")"
+  [[ -f "$target" ]] || { lyd_error "Could not resolve distrobox-create."; return 1; }
+  sudo python3 - "$target" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text()
+fixed = '--volume ${rootdir}:/run/host${rootdir}:ro,rslave"'
+broken = '--volume ${rootdir}:/run/host${rootdir}:ro${rslave}"'
+if fixed in text or ('rorslave=":ro,rslave"' in text and '${rootdir}${rorslave}' in text):
+    print("Distrobox mount propagation is already fixed.")
+    raise SystemExit(0)
+if text.count(broken) != 1:
+    print("This Distrobox version does not match the known affected pattern; refusing to patch it.", file=sys.stderr)
+    raise SystemExit(2)
+backup = path.with_name(path.name + ".lyd-backup")
+if not backup.exists():
+    backup.write_text(text)
+path.write_text(text.replace(broken, fixed, 1))
+if fixed not in path.read_text():
+    path.write_text(backup.read_text())
+    raise SystemExit("Patch verification failed; original file restored.")
+print("Applied the known read-only bind mount propagation fix.")
+PY
+}
+
 setup_distrobox() {
   require_user || return 1
   case "${1:-}" in
@@ -219,7 +220,10 @@ setup_distrobox() {
       lyd_warn "Distrobox has no always-running system service to disable."
       lyd_info "Existing containers are preserved. Use 'distrobox rm <name>' to remove individual containers."
       ;;
-    *) lyd_error "Usage: lyd setup distrobox enable|disable"; return 2 ;;
+    fix-mounts)
+      setup_distrobox_mount_fix
+      ;;
+    *) lyd_error "Usage: lyd setup distrobox enable|disable|fix-mounts"; return 2 ;;
   esac
 }
 
