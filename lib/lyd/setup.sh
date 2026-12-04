@@ -38,6 +38,7 @@ setup_system() {
     for mime in x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml; do
       xdg-mime default "$desktop_id" "$mime"
     done
+    xdg-settings set default-web-browser "$desktop_id" 2>/dev/null || true
     lyd_info "Waterfox is set as the default browser for HTTP, HTTPS and HTML."
   else
     lyd_warn "xdg-mime is unavailable; Waterfox was installed but could not be set as the default browser."
