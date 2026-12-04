@@ -26,23 +26,26 @@ lydm
 From a clone of this repository:
 
 ```bash
-sudo ./install.sh
+sudo bash ./install.sh
 ```
 
 The installer places the command at `/usr/bin/lyd`, the management alias at
 `/usr/bin/lydm`, and supporting files under `/usr/lib/lyd`.
 
+## Current implementation
+
+The first project scaffold implements the command dispatcher, system packages,
+Plasma export/import, rootless Podman, Distrobox, Waydroid, virtualization,
+gaming packages, and a basic management menu.
+
+Mystic theme integration, safe stable/latest OS profiles, and EmuDeck installation
+remain intentionally guarded until their upstream assets and system-specific
+requirements can be verified. See `docs/ARCHITECTURE.md` for details.
+
 ## Design and safety
 
 - Native Arch packages are installed with pacman.
-- Optional AUR packages are not silently installed; an AUR helper must already
-  be available and the user is prompted before it is used.
-- Commands that change boot configuration or package repositories validate
-  prerequisites and request confirmation.
-- The OS profile command is deliberately conservative: it does not silently
-  switch to an arbitrary historical Arch Linux Archive date. Stable mode
-  requires an explicit snapshot date and a verified Btrfs/systemd-boot setup.
-- Plasma exports are user-owned archives and do not include credentials.
-- Enable/disable operations are intended to be repeatable.
-
-See `docs/ARCHITECTURE.md` for implementation notes and known limitations.
+- AUR packages require an existing `paru` or `yay`; lyd does not bootstrap one.
+- Bootloader and repository changes are not performed by incomplete features.
+- Disabling services does not delete containers, virtual machines, or user data.
+- Plasma restore creates a timestamped backup before replacing matching files.
